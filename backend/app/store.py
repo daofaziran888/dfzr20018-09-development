@@ -29,6 +29,17 @@ _CROSS_REFS: dict[str, dict[str, str]] = {
     "shipment": {"关联订单": "purchase", "关联仓储批次": "warehouse"},
     "return_order": {"关联发运单": "shipment", "关联订单": "purchase"},
     "annual_output": {"关联采收批次": "harvest", "关联地块": "plot"},
+    # 温控异常封存流转链路
+    "box_ledger": {"关联仓储批次": "warehouse"},
+    "temperature_anomaly": {"关联仓储批次": "warehouse"},
+    "storage_seal": {"关联温度异常": "temperature_anomaly", "关联仓储批次": "warehouse"},
+    "retest": {"关联封存登记": "storage_seal"},
+    "unlock_voucher": {
+        "关联复测": "retest",
+        "关联封存登记": "storage_seal",
+        "关联仓储批次": "warehouse",
+    },
+    "loading_request": {"关联仓储批次": "warehouse"},
 }
 
 
@@ -48,6 +59,18 @@ class Store:
                     for name, rows in SEED_ROWS.items()
                 ],
             )
+            self._migrate_new_modules(db)
+
+    def _migrate_new_modules(self, db) -> None:
+        """旧版本数据库缺少后续新增的业务模块表时，按种子数据补齐，避免升级后模块缺失。"""
+        existing = {name for (name,) in db.execute("SELECT name FROM modules").fetchall()}
+        missing = [
+            (name, json.dumps(rows, ensure_ascii=False))
+            for name, rows in SEED_ROWS.items()
+            if name not in existing
+        ]
+        if missing:
+            db.executemany("INSERT INTO modules VALUES (?,?)", missing)
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
@@ -87,6 +110,19 @@ class Store:
 
     def find(self, module, entry_id):
         return next((row for row in self.rows(module) if row["id"] == entry_id), None)
+
+    def update_row(self, module: str, entry_id: int, changes: dict[str, Any]) -> dict[str, Any] | None:
+        """在独立事务里更新另一个模块的单条记录，用于跨模块状态联动。
+
+        主事务只能持久化当前模块；跨模块写入必须各自开事务，避免在别的
+        模块的只读快照上修改后丢失。
+        """
+        with self.edit(module):
+            row = self.find(module, entry_id)
+            if row is None:
+                return None
+            row.update(changes)
+            return row
 
     def find_by_field(self, module: str, field: str, value: str) -> dict[str, Any] | None:
         """Find a record in a module by a specific field value."""

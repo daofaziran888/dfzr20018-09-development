@@ -251,3 +251,47 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 封存流转：错架样本提示与登记表单只读字段说明 */
+.tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: nowrap;
+}
+.tag-warn {
+  color: #b54708;
+  background: #fef0c7;
+  border: 1px solid #fedf89;
+}
+.form-hint {
+  margin: 4px 0;
+  padding: 8px 10px;
+  color: #8a5a00;
+  background: #fffaeb;
+  border: 1px solid #fedf89;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+/* 装车请求等待查询弹窗 */
+.waiting-block {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #e4e7ec);
+  border-radius: 8px;
+}
+.waiting-block p { margin: 4px 0; }
+.waiting-chip {
+  display: inline-block;
+  margin: 2px 4px 2px 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #1849a9;
+  font-size: 12px;
+}
+.muted { color: #667085; }

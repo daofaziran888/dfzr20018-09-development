@@ -29,3 +29,9 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class HandoverPayload(BaseModel):
+    """车队库边交接登记：记录实际交到车边的箱与交接时间。"""
+    handed_boxes: list[str] | str
+    handover_time: str

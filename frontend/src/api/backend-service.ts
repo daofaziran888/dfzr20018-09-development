@@ -1,6 +1,6 @@
 import { fetchJson, postJson } from './client'
 import { moduleMeta } from '@/data/modules'
-import type { ActionResult, EntryRow, OverviewResult, PageResult, CrossModuleResult } from '@/data/types'
+import type { ActionResult, EntryRow, OverviewResult, PageResult, CrossModuleResult, WaitingDetail } from '@/data/types'
 
 export { moduleMeta }
 
@@ -96,8 +96,30 @@ export async function traceEntryChain(
 
 /** 全链路完整性校验：检查所有三条业务链路的跨模块引用是否都有效 */
 export async function checkChains(): Promise<{
-  [variety: string]: { entries: number; errors: string[]; status: string }
+  chains: Record<string, { entries: number; errors: string[]; status: string }>
   _summary: { total_chains: number; total_errors: number; all_valid: boolean }
 }> {
-  return await fetchJson('/api/chains/check')
+  const result = await fetchJson<Record<string, unknown>>('/api/chains/check')
+  const { _summary, ...chains } = result
+  return {
+    chains: chains as Record<string, { entries: number; errors: string[]; status: string }>,
+    _summary: _summary as { total_chains: number; total_errors: number; all_valid: boolean },
+  }
+}
+
+/** 登记车队库边实际交接的箱（未离库时封存箱会被拦截） */
+export async function registerHandover(
+  requestId: number,
+  handedBoxes: string[],
+  handoverTime: string,
+): Promise<ActionResult> {
+  return await postJson(`/api/loading_request/${requestId}/handover`, {
+    handed_boxes: handedBoxes,
+    handover_time: handoverTime,
+  })
+}
+
+/** 车辆尚未离库时，查询本车在等哪份复测、封存原因与解封凭证状态 */
+export async function fetchWaitingDetail(requestId: number): Promise<WaitingDetail> {
+  return await fetchJson(`/api/loading_request/${requestId}/waiting`)
 }

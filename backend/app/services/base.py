@@ -19,6 +19,14 @@ class BaseModuleService:
     NEGATIVE_ACTIONS: list[str] = []
     ACTION_HOLD = None
     CROSS_REF_FIELDS: list[str] = []  # Fields whose values should be validated as cross-refs
+    # 封存流转类模块使用自定义状态（封存中/复验中 等），不套用“上游必须已确认”的级联校验。
+    CASCADE_CHECK: bool = True
+    # 登记编号前缀；非空时登记记录若未手填编号，则按模块内最大 id 自动生成 前缀-序号。
+    CODE_PREFIX: str = ""
+
+    def _next_code(self, rows: list[dict[str, Any]]) -> str:
+        next_id = max((int(row.get("id", 0)) for row in rows), default=0) + 1
+        return f"{self.CODE_PREFIX}-{next_id:03d}"
 
     def list_entries(
         self,
@@ -71,14 +79,17 @@ class BaseModuleService:
             return None, biz_errors
 
         # Cascade integrity check (upstream status validation)
-        from app.chain import validate_cascade
-        cascade_errors = validate_cascade(self.MODULE, values)
-        if cascade_errors:
-            return None, [f"上游依赖校验失败: {'; '.join(cascade_errors)}"]
+        if self.CASCADE_CHECK:
+            from app.chain import validate_cascade
+            cascade_errors = validate_cascade(self.MODULE, values)
+            if cascade_errors:
+                return None, [f"上游依赖校验失败: {'; '.join(cascade_errors)}"]
 
         rows = store.rows(self.MODULE)
         entry = {"id": max((int(row.get("id", 0)) for row in rows), default=0) + 1}
         entry.update({field: values.get(field) for field in self.LIST_FIELDS})
+        if self.CODE_PREFIX and not str(entry.get("登记编号") or "").strip():
+            entry["登记编号"] = self._next_code(rows)
         # Save cross-reference fields that are not in LIST_FIELDS
         for field, target_module in store.get_cross_ref_targets(self.MODULE).items():
             if field not in entry and field in values:

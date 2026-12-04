@@ -20,6 +20,12 @@ from app.services.shipment import ShipmentService
 from app.services.return_order import ReturnOrderService
 from app.services.price_trend import PriceTrendService
 from app.services.annual_output import AnnualOutputService
+from app.services.box_ledger import BoxLedgerService
+from app.services.temperature_anomaly import TemperatureAnomalyService
+from app.services.storage_seal import StorageSealService
+from app.services.retest import RetestService
+from app.services.unlock_voucher import UnlockVoucherService
+from app.services.loading_request import LoadingRequestService
 
 SERVICES: dict[str, BaseModuleService] = {
     "seed_source": SeedSourceService(),
@@ -40,6 +46,12 @@ SERVICES: dict[str, BaseModuleService] = {
     "return_order": ReturnOrderService(),
     "price_trend": PriceTrendService(),
     "annual_output": AnnualOutputService(),
+    "box_ledger": BoxLedgerService(),
+    "temperature_anomaly": TemperatureAnomalyService(),
+    "storage_seal": StorageSealService(),
+    "retest": RetestService(),
+    "unlock_voucher": UnlockVoucherService(),
+    "loading_request": LoadingRequestService(),
 }
 
 
